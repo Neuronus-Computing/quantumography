@@ -42,19 +42,10 @@ var Gallery = new Vue({
     step: "plans",
     status: "testing",
     plan: { price: 10, size: 2 },
-    payment: 0,
-    stripe: null,
-    cardNumber: null,
-    cardExpiry: null,
-    cardCvc: null,
-    paymentError: false,
-    paymentSuccess: false,
     name: "",
     email: "",
-    paid: 1,
     confirmPasswordError: "",
     passwordError: "",
-    planMb: 2,
     section: "index",
     imageUrl: "",
     checkPassword: false,
@@ -65,19 +56,6 @@ var Gallery = new Vue({
   mounted: function () {
     this.analyseUrl = analyseUrlEncode;
     this.analyseUrlDecode = analyseUrlDecode;
-    const stripeKey = window.stripeKey;
-    this.stripe = Stripe(stripeKey);
-    // Create an instance of Elements
-    const elements = this.stripe.elements();
-    // Create Card Element for card number
-    this.cardNumber = elements.create("cardNumber");
-    this.cardNumber.mount("#card-number");
-    // Create Card Element for expiry
-    this.cardExpiry = elements.create("cardExpiry");
-    this.cardExpiry.mount("#card-expiry");
-    // Create Card Element for CVC
-    this.cardCvc = elements.create("cardCvc");
-    this.cardCvc.mount("#card-cvc");
   },
   watch: {
     section: function (newSection) {
@@ -89,10 +67,7 @@ var Gallery = new Vue({
     },
     step: function (newstep) {
       $("#status-step").text("");
-      if (newstep == "plans") {
-        $("#status").html(`<p>File is bigger than ${this.planMb}MB.</p>`);
-        $("#alert-text").text(`File is bigger than ${this.planMb}MB.`);
-      } else if (newstep == "secret-file") {
+     if (newstep == "secret-file") {
         this.resetEncodeFormData();
         $("#status").html(
           `<p class="mb-2">Waiting for the secret file upload (max :${this.spaceForHidingDisplay}).</p>`
@@ -135,16 +110,7 @@ var Gallery = new Vue({
         $("#status").html(
           '<p class="mb-2">Waiting for the secret file upload.</p>'
         );
-      } else if (newstep == "payment") {
-        $("#status").html(
-          `<h6 class="text-white">${this.plan.plan_name}</h6><h4 class="text-white"><span>$</span>${this.plan.price}</h4><p class="mb-2">For ${this.plan.size}Mb secret file size.</p>`
-        );
-        $("#payment").addClass("payment-plan-selected");
-        $("#plans").addClass("payment-plan-selected");
-        setTimeout(() => {
-          $("#plans").removeClass("increase-limit-clicked");
-        }, 1000);
-      } else if (newstep == "encrypted-file") {
+      }else if (newstep == "encrypted-file") {
         $("#status").html(
           `<p class="mb-2">Waiting for the encrypted file upload.</p>`
         );
@@ -209,29 +175,12 @@ var Gallery = new Vue({
             .forEach((element) => element.classList.add("cover-file-uploaded"));
         }, 2000);
       } else if (newstep == "secret-file-uploaded") {
-        if (this.secretFileSize > this.planMb * 1024 * 1024) {
-          $("#status-step").text("Secret File Uploaded.");
-          $("#status").html(
-            `<div class='main-inside' id='uploading-cover'>
-              <div class='d-flex align-items-end'>
-                  <img src="assets/images/quantumography/icons/warning.svg" alt="warning" style="width: 25px" class="mr-2">
-                  <div>
-                      <p class='mb-0'>Secret file size is bigger then ${this.planMb}MB.</p>
-                  </div>
-              </div>
-            </div>`
-          );
-          setTimeout(() => {
-            this.fileLimitExceed();
-          }, 1500);
-        } else {
           $("#status").html(`<p class="mb-2">Secret file uploaded.</p>`);
           setTimeout(() => {
             document
               .getElementById("encode")
               .classList.add("secret-file-uploaded");
           }, 4000);
-        }
       }
     },
     text: function (text) {
@@ -360,82 +309,12 @@ var Gallery = new Vue({
           .forEach((element) => (element.style.display = "block"));
       }, 1000);
     },
-    paymentSuccessful() {
-      $("#payment, #encode").addClass("payment-successfull");
-      $("#encode, #bottom-clss").removeClass("file-limit-exceeded");
-      $("#encode .basic-stroke").css("display", "block");
-      $("#encode .payment-stroke").css("display", "none");
-    },
     handleEncryptUpload() {
       $("#decode").addClass("encrypt-file-uploading");
     },
     setSection(section, step) {
       this.section = section;
       this.step = step;
-    },
-    async submitPayment() {
-      this.step = "processing-payment";
-      // $('#loading').css({'opacity': '1','display': 'block'});
-      let self = this;
-      const { token, error } = await this.stripe.createToken(this.cardNumber);
-
-      if (error) {
-        this.step = "payment";
-        // $('#loading').css({'opacity': '0','display': 'none'});
-        // Handle error
-        toastr.error(error);
-        this.paymentError = true;
-      } else {
-        // Send token to server for payment processing
-        this.$http
-          .post("/quantumography/process-payment", {
-            payment_method: token.id,
-            amount: self.plan.price, // Replace with the amount to pay
-            name: self.name, // Replace with the user's name
-            email: self.email, // Replace with the user's email
-          })
-          .then((response) => {
-            self.paymentSuccessful();
-            // Handle response from the backend
-            // Update UI based on the response
-            self.paid = 1;
-            self.planMb = self.plan.size;
-            self.step = "secret-file-uploaded";
-            self.payment = 0;
-            // first we have to show the encryption step then we will move to password
-            // self.step = "password";
-            // $('#loading').css({'opacity': '0','display': 'none'});
-          })
-          .catch((error) => {
-            this.$set(this, "errors", error.body);
-            if (error.body.errors) {
-              for (let field in error.body.errors) {
-                toastr.error(
-                  error.body.errors[field].join(", "),
-                  "Validation Error"
-                );
-              }
-            } else if (error.body.error) {
-              toastr.error(error.body.error);
-            } else {
-              toastr.error("Something went wrong, please try again.");
-            }
-            self.paid = 0;
-            self.step = "payment";
-            this.paymentError = true;
-          });
-      }
-    },
-    setPlan: function (plan) {
-      if (plan.size >= (this.secretFileSize / (1024 * 1024)).toFixed(2)) {
-        this.plan = plan;
-        this.step = "payment";
-      } else {
-        // $('#status').html(`<p>Please choose plan with allowed size greater or eqaul to ${this.maxsecretFileSize}.</p>`);
-        toastr.error(
-          `Please choose plan with allowed size greater or eqaul to ${this.maxsecretFileSize}.`
-        );
-      }
     },
     resetEncodeFormData: function (event) {
       this.secretFile = null;
@@ -469,7 +348,7 @@ var Gallery = new Vue({
       this.secretFileSize = 0;
       this.password = "";
       this.filePara = "Your encrypted file will be shown here.";
-      var fileTypes = ["jpg", "jpeg" , "png", "heic"];
+      var fileTypes = ["jpg", "jpeg" , "heic"];
       var file = files[0];
 
       var extension = file.name.split(".").pop().toLowerCase();
@@ -484,7 +363,7 @@ var Gallery = new Vue({
       } else {
         if (!isSuccess) {
           toastr.error(
-            "It is not a valid picture. Please, use a picture in jpg, jpeg, png or heic format."
+            "It is not a valid picture. Please, use a picture in jpg, jpeg or heic format."
           );
         } else {
           toastr.error(
@@ -532,20 +411,13 @@ var Gallery = new Vue({
           }
           if (type === "secret") {
             self.secretFileUrl = response.data.image_url;
-            let allowed = self.planMb * 1024 * 1024;
-            if (self.secretFileSize > allowed) {
-              self.payment = 1;
-              self.paid = 0;
-              self.step = "secret-file-uploaded";
-            } else {
-              self.step = "secret-file-uploaded";
-              self.payment = 0;
-            }
+            self.step = "secret-file-uploaded";
           }
         })
         .catch(function (error) {
           // Handle upload error
           self.handleUploadError(error);
+          toastr.error(error.response.data.message || "File upload failed.");
         });
     },
     // Method to update progress in the modal
@@ -743,9 +615,9 @@ var Gallery = new Vue({
         formData.append("text", this.text);
         formData.append("password", this.password);
         formData.append("offset", this.offset);
-        let amount = self.plan.price ? self.plan.price : 0;
-        formData.append("amount", amount);
-        formData.append("is_paid", self.paid);
+        // let amount = self.plan.price ? self.plan.price : 0;
+        // formData.append("amount", amount);
+        // formData.append("is_paid", self.paid);
         if (this.secretFile) {
           formData.append("secret_file", this.secretFileUrl);
         }
@@ -864,7 +736,7 @@ var Gallery = new Vue({
       var files = event.target.files || event.dataTransfer.files;
       if (!files.length) return;
 
-      var fileTypes = ["jpg", "jpeg" , "png", "heic"];
+      var fileTypes = ["png",];
       var extension = files[0].name.split(".").pop().toLowerCase(), //file extension from input file
         isSuccess = fileTypes.indexOf(extension) > -1; //is extension in acceptable types
 
@@ -873,7 +745,7 @@ var Gallery = new Vue({
         this.step = "encrypted-file-uploaded";
         this.handleEncryptUpload();
       } else {
-        toastr.error('It is not a valid picture. Please, use a valid encrypted picture with Vangography encoder with jpg, jpeg, png or heic format')
+        toastr.error('It is not a valid picture. Please, use a valid encrypted picture with Quantumography encoder with png format.')
       }
       event.preventDefault();
       event.target.value = null;
@@ -911,6 +783,11 @@ var Gallery = new Vue({
       // event.preventDefault();
       var self = this;
       // this.$refs.responseDiv.innerHTML = '';
+      if(this.step == "setPassword"){
+        this.step = "encrypted-file-uploaded";
+        document.getElementById("decode-passkey").classList.remove("add-passkey-clicked");
+        this.handleEncryptUpload();
+      }
       if (this.loading == false) {
         this.loading = true;
         let data = {
@@ -982,6 +859,11 @@ var Gallery = new Vue({
           },
           function (response) {
             this.$set(this, "errors", response.body);
+            if(response.body.error.password) {
+              this.step = "setPassword";
+              document
+                .getElementById("decode-passkey")
+                .classList.add("add-passkey-clicked");            }
             if (response.body.errors) {
               for (let field in response.body.errors) {
                 toastr.error(

@@ -2,8 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\EncryptedFileController;
-use App\Http\Controllers\VangographyController;
-use App\Http\Controllers\VangographyPaymentController;
+use App\Http\Controllers\QuantumographyController;
 use App\Http\Controllers\Auth\QuantomLoginController;
 use App\Http\Controllers\Auth\QuantomRegisterController;
 /*
@@ -17,21 +16,14 @@ use App\Http\Controllers\Auth\QuantomRegisterController;
 |
 */
 
-Route::get('/', [VangographyController::class,'index'])->name('index');
-Route::get('/quantumography/encode', [VangographyController::class,'encodeIndex'])->name('quantumography.encode');
-Route::get('/quantumography/decode', [VangographyController::class,'decodeIndex'])->name('quantumography.decode');
-Route::post('/quantumography_encode', [VangographyController::class,'encode'])->name('lsb_encode3channels');
-Route::post('/quantumography_decode', [VangographyController::class,'decode'])->name('lsb_decode3channels');
-Route::post('/upload-file', [VangographyController::class,'uploadFile'])->name('uploadfile');
-Route::get('/quantumography/checkout', [VangographyPaymentController::class,'checkout'])->name('quantumography.checkout');
-Route::post('/quantumography/process-payment', [VangographyPaymentController::class,'processPayment'])->name('quantumography.process.payment');
-Route::get('/quantumography/pricing', [VangographyPaymentController::class,'pricing'])->name('quantumography.pricing');
-Route::get('/quantumography/encryption/download/{id}', [VangographyPaymentController::class,'success'])->name('quantumography.payment.success.unauthorized');
+Route::get('/', [QuantumographyController::class,'index'])->name('index');
+Route::post('/quantumography_encode', [QuantumographyController::class,'encode'])->name('lsb_encode3channels');
+Route::post('/quantumography_decode', [QuantumographyController::class,'decode'])->name('lsb_decode3channels');
+Route::post('/upload-file', [QuantumographyController::class,'uploadFile'])->name('uploadfile');
 Route::middleware(['auth.seed'])->group(function () {
     Route::get('/user/encrypted-files', [EncryptedFileController::class,'index'])->name('user.encrypted.file.index');
     Route::get('/quantumography/file/delete/{encryptedFile}', [EncryptedFileController::class,'destroy'])->name('user.file.destroy');
     Route::get('/quantumography/file/download/{encryptedFile}', [EncryptedFileController::class,'download'])->name('user.file.download');
-    Route::get('/quantumography/encryption/success/{id}', [VangographyPaymentController::class,'success'])->name('quantumography.payment.success');
     Route::post('/logout', [QuantomLoginController::class, 'logout'])->name('quantom.logout');
 });
 Route::get('/quantumography/important-note', [QuantomLoginController::class,'importantNote'])->name('quantumography.note');

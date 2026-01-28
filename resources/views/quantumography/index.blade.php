@@ -186,19 +186,14 @@
                         <img src="{{ $userData['identity']['avatar'] }}"
                             class="max-w-7vw pr-md-4 pr-2" alt="lock" id='bottom-clss-lock'>
                         <div class="pr-md-2">
-                            
-                            <p class="text-bottom-p mb-0">
-                                @{{ plan.size }} Mb
-                            </p>
-                            <p class="text-bottom-p mb-0">
-                                Secret File Limit
-                            </p>
-                            <small class="text-bottom-p mb-0">
-                                Free Plan
-                            </small>
-                        </div>
-                        <div>
-                            <button type="button" class="btn--base btn-blue-vanu btn-sm" onclick="encodeFile(),handleIncreaseLimit()">Upgrade</a>
+                            {{ 
+                                $userData['identity']['nickname'] 
+                                ?? (
+                                    strlen($userData['identity']['address']) > 10 
+                                        ? substr($userData['identity']['address'], 0, 10) . '...' 
+                                        : $userData['identity']['address']
+                                ) 
+                            }}
                         </div>
                     </div>
                 </div>
@@ -254,15 +249,9 @@
                         <img src="{{ asset('assets/images/quantumography/Profile Pic.svg') }}" class="max-w-7vw pr-md-4 pr-2" alt="lock" id='bottom-clss-lock'>
                         <div class="pr-md-3">
                             <h3 class="text-bottom-h3"> Guest </h3>
-                            <p class="text-bottom-p mb-0">
-                                @{{ plan.size }} Mb Left 
-                                <span class="main-grey">
-                                    Secret File Limit
-                                </span>
-                            </p>
                             <small class="text-bottom-p mb-0">
-                                Free Plan
-                            </small>
+                                Hide your secret files.
+                            </small> 
                         </div>
                         <div>
                             <a href="{{ route("quantom.login") }}" type="button" class="btn--base btn-blue-vanu btn-sm">sign in</a>
@@ -439,11 +428,7 @@
                                 class="btn--base mr-2 btn-blue-dark-vanu">
                                 Upload new file
                             </button>
-                            <button type="button" class="btn--base btn-blue-vanu" onclick='handleIncreaseLimit()' v-on:click="step = 'plans'"
-                                v-if="payment">
-                                Increase File Limit
-                            </button>
-                            <button type="button" class="btn--base btn-blue-vanu" onclick='handleStartEncryption()' v-on:click="step = 'password'" v-else>
+                            <button type="button" class="btn--base btn-blue-vanu" onclick='handleStartEncryption()' v-on:click="step = 'password'">
                                 Start Encryption
                             </button>
                         </div>
@@ -623,10 +608,6 @@
                             class="btn--base mr-2 btn-blue-dark-vanu">
                             Upload new file
                         </button>
-                        <button type="button" class="btn--base btn-blue-vanu" v-on:click="step = 'plans'"
-                            v-if="payment">
-                            Increase File Limit
-                        </button>
                         <button type="button" class="btn--base btn-blue-vanu" v-on:click="step = 'password'" v-else>
                             Start Encryption
                         </button>
@@ -644,176 +625,7 @@
                     </div>
                 </div>
             </div>
-            <div class="container content" id="plans">
-                <div class="alert-msg">
-                    <img class='mr-2' src="{{ asset('assets/images/quantumography/icons/warning.svg') }}" alt="warning">
-                    <p id='alert-text'></p>
-                </div>
-                <div class="row justify-content-between align-items-center h-100">
-                    <div class="container mt-md-5 mt-150 pt-md-0 pt-40 mb-5 content-container">
-                        <div class="row">
-                            <div class="col-12">
-                                <div class="section-header text-center">
-                                    <h1 class="text-white">Increase file limit</h1>
-                                    <h2 class="text-white"> Pricing Plans</h2>
-                                </div>
-                            </div>
-                            <div class="main-pass-bg m-auto col-xl-8 col-xxl-12 col-12">
-                                <div class="row">
-                                    @forelse($plans as $plan)
-                                        <div class="col-xl-4 col-lg-6 col-md-6 col-sm-10 mt-md-4 mb-md-0 mx-auto mb-3 cursor-pointer"
-                                            v-on:click="setPlan({{ $plan }})">
-                                            <div class="plan-item">
-                                                <div class="plan-header">
-                                                    <h3 class="text-white">{{ $plan->plan_name }} Plan</h3>
-                                                </div>
-                                                <div class="plan-body">
-                                                    <div class="plan-price-area">
-                                                        <h2 class="price-title d-flex align-items-center">${{ $plan->price }}<sub> per secret
-                                                                file</sub></h2>
-                                                    </div>
-                                                    <ul class="plan-list">
-                                                        <li>For {{ $plan->size }}MB secret file size</li>
-                                                    </ul>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    @empty
-                                        <div class="col-xl-4 col-lg-6 col-md-6 col-sm-10 mb-30">
-                                            <div class="plan-item">
-                                                <div class="plan-header">
-                                                    <h3 class="title">Free Plan</h3>
-                                                </div>
-                                                <div class="plan-body">
-                                                    <div class="plan-price-area">
-                                                        <h2 class="price-title">$0<sub> per secret file</sub></h2>
-                                                    </div>
-                                                    <ul class="plan-list">
-                                                        <li>
-                                                            <img
-                                                                src="{{ asset('assets/images/quantumography/icons/Iconographylock.png') }}">
-                                                            For 0.5MB secret file size
-                                                        </li>
-                                                    </ul>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    @endforelse
-                                </div>
-                            </div>
-                            <div class="col-12 px-3 d-flex pb-md-0 pb-3 justify-content-center">
-                                <button class="btn--base btn-blue-vanu" onclick='handleRevertIncreseLimit()' v-on:click="step = 'secret-file-uploaded'">
-                                    <i class="fa fa-arrow-left"></i> Back
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="container content" id="payment" v-if="plan.price > 0">
-                `<div class="container">
-                    <form id="custom-checkout-form">
-                        @csrf
-                        <div class="row justify-content-center">
-                            <div class="col-xl-8 col-lg-8 col-md-12 col-12 main-pass-bg">
-                                <div class="row">
-                                    <div class="form-group col-lg-6 col-md-12 col-12 mb-3">
-                                        <label for="email">Email <span class="text-danger">*</span></label>
-                                        <div class="input-group email-group bg-white">
-                                            <div class="input-group-prepend">
-                                                <span class="input-group-text">
-                                                    <i class="fa fa-envelope theme-text-color-cls" aria-hidden="true"></i>
-                                                </span>
-                                            </div>
-                                            <input type="email" id="email" name="email" class="form-control text-white"
-                                                placeholder="Enter Email" v-model="email" required>
-                                            <div class="input-group-append wrapper">
-                                                <span class="input-group-text cursor-pointer">
-                                                    <i class="fa fa-info-circle theme-text-color-cls"
-                                                        aria-hidden="true"></i>
-                                                </span>
-                                                <div class="tooltip">Don’t worry, we aren’t collecting any user data.
-                                                    Following
-                                                    email information is required for the payment history.</div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <input type="hidden" name="amount" v-model="plan.price">
-                                    {{-- <input type="hidden" name="order_number" value="{{ $details['order_no']}}"> --}}
-                                    <div class="form-group col-lg-6 col-md-12 col-12 mb-3">
-                                        <label for="payment_type">Payment Method <span
-                                                class="text-danger">*</span></label>
-                                        <select id="payment_type" name="payment_type" class="form--control">
-                                            <option value="card" selected>Credit Card</option>
-                                        </select>
-                                    </div>
-                                </div>
-                                <div class="row" id="card">
-                                    <div class="form-group col-lg-6 col-md-12 col-12">
-                                        <label for="cardholder-name">Card Holder Name <span
-                                                class="text-danger">*</span></label>
-                                        <input type="text" id="cardholder-name" name="name" class="form-control text-white"
-                                            v-model="name" placeholder="Enter Card Holder Name" required>
-                                    </div>
-                                    <div class="form-group col-lg-6 col-md-12 col-12">
-                                        <label for="card_number">Card Number <span class="text-danger">*</span></label>
-                                        <div id="card-number" class="form-control text-white">
-                                        </div>
-                                    </div>
-                                    <div class="form-group col-lg-6 col-md-12 col-12">
-                                        <label for="card-cvc">Card CVC <span class="text-danger">*</span></label>
-                                        <div id="card-cvc" class="form-control text-white">
-                                        </div>
-                                    </div>
-                                    <div class="form-group col-lg-6 col-md-12 col-12">
-                                        <label for="card-expiry">Card Expiry <span class="text-danger">*</span></label>
-                                        <div id="card-expiry" class="form-control text-white">
-                                        </div>
-                                    </div>
-                                    <div class="col-md-12" id="card-errors" role="alert"></div>
-                                </div>
-                            </div>
-                            <div class="col-xl-4 col-lg-4 col-md-12 col-12 pb-lg-0 pb-3">
-                                <div class='bg--base rounded text-white p-4 font-14'>
-                                    <div class="row mb-2">
-                                        <div class="col-lg-8 col-md-8 col-7">
-                                            <label class="pay-side-main-label">Upto Secret @{{ plan.size }} MB
-                                                File</label>
-                                        </div>
-                                        <div class="col-lg-4 col-md-4 col-5 mt-2">
-                                            <div>
-                                                {{-- $ @{{ plan.price.toFixed(2) }} --}}
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="row">
-                                        <div class="col-12">
-                                            <hr class="boder-white">
-                                        </div>
-                                    </div>
-                                    <div class="row mb-4">
-                                        <div class="col-lg-8 col-md-6 col-8">
-                                            <label class="label-payment-head">Payment Amount</label>
-                                        </div>
-                                        <div class="col-lg-4 col-md-6 col-4 mt-2">
-                                            <div class="pay-side-main-label">
-                                                <span> $@{{ plan.price }}</span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="row">
-                                        <div class="col-md-12">
-                                            <button id="stripe-payment" type="button"
-                                                class="btn btn--base active-pay w-100"
-                                                v-on:click="submitPayment">Pay</button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </form>
-                </div>
-            </div>
+          
             <div class="row bottom-clss-div" id='bottom-clss'>
                 <img src="{{ asset('assets/images/quantumography/icons/down-arrow.svg') }}" alt="arrow" class='down-arrow d-lg-none' onclick='handleBottomCls()'>
                 <div class="col-lg-4 col-12">
@@ -822,9 +634,6 @@
                             class="max-w-7vw pr-md-4 pr-2" alt="lock" id='bottom-clss-lock'>
                         <div>
                             <h3 class="text-bottom-h3"> Encrypt File </h3>
-                            <p class="text-bottom-p mb-0">
-                                Current secret file limit: @{{ planMb }}Mb
-                            </p>
                         </div>
                     </div>
                 </div>
@@ -859,50 +668,6 @@
                     </div>
                 </div>
             </div>
-            @push('scripts')
-                <script src="https://js.stripe.com/v3/"></script>
-                <script>
-                    window.stripeKey = '{{ config('services.stripe.key') }}';
-                    $(function() {
-                        $('[data-toggle="tooltip"]').tooltip()
-                    })
-                    // Handle form submission
-                    var form = $('#custom-checkout-form');
-                    var st = $('#stripe-payment');
-
-                    function payment(event) {
-                        // event.preventDefault();
-                        $('.preloader').css('opacity', 1);
-                        $('.preloader').css('display', 'block');
-                        // Disable the submit button to prevent multiple submissions
-                        st.prop('disabled', true);
-                        // Create a PaymentMethod using the Card Elements
-                        stripe.createPaymentMethod({
-                            type: 'card',
-                            card: cardNumber,
-                        }).then(function(result) {
-                            if (result.error) {
-                                // Handle errors
-                                toastr.error(result.error.message);
-                                $('.preloader').css('opacity', 0);
-                                $('.preloader').css('display', 'none');
-                                // Re-enable the submit button
-                                st.prop('disabled', false);
-                            } else {
-                                var paymentMethodId = result.paymentMethod.id;
-                                // Add the paymentMethodId to a hidden input field in the form
-                                var paymentMethodInput = document.createElement('input');
-                                paymentMethodInput.setAttribute('type', 'hidden');
-                                paymentMethodInput.setAttribute('name', 'payment_method');
-                                paymentMethodInput.setAttribute('value', paymentMethodId);
-                                form.append(paymentMethodInput);
-                                // Now submit the form
-                                form.submit();
-                            }
-                        });
-                    }
-                </script>
-            @endpush
         </div>
         <section id="decode">
             <div id='white-box' v-if="section === 'decode'"></div>
@@ -1110,178 +875,6 @@
                             </div>
                         </div>
                     </div>
-                </div>
-            </div>
-        </section>
-        <section id="plansPayment">
-            <div class="container content" id="plans">
-                <div class="alert-msg">
-                    <img class='mr-2' src="{{ asset('assets/images/quantumography/icons/warning.svg') }}" alt="warning">
-                    <p id='alert-text'></p>
-                </div>
-                <div class="row justify-content-between align-items-center h-100">
-                    <div class="container mt-md-5 mt-150 pt-md-0 pt-40 mb-5 content-container">
-                        <div class="row">
-                            <div class="col-12">
-                                <div class="section-header text-center">
-                                    <h1 class="text-white">Increase file limit</h1>
-                                    <h2 class="text-white"> Pricing Plans</h2>
-                                </div>
-                            </div>
-                            <div class="main-pass-bg m-auto col-xl-8 col-xxl-12 col-12">
-                                <div class="row">
-                                    @forelse($plans as $plan)
-                                        <div class="col-xl-4 col-lg-6 col-md-6 col-sm-10 mt-md-4 mb-md-0 mx-auto mb-3 cursor-pointer"
-                                            v-on:click="setPlan({{ $plan }})">
-                                            <div class="plan-item">
-                                                <div class="plan-header">
-                                                    <h3 class="text-white">{{ $plan->plan_name }} Plan</h3>
-                                                </div>
-                                                <div class="plan-body">
-                                                    <div class="plan-price-area">
-                                                        <h2 class="price-title d-flex align-items-center">${{ $plan->price }}<sub> per secret
-                                                                file</sub></h2>
-                                                    </div>
-                                                    <ul class="plan-list">
-                                                        <li>For {{ $plan->size }}MB secret file size</li>
-                                                    </ul>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    @empty
-                                        <div class="col-xl-4 col-lg-6 col-md-6 col-sm-10 mb-30">
-                                            <div class="plan-item">
-                                                <div class="plan-header">
-                                                    <h3 class="title">Free Plan</h3>
-                                                </div>
-                                                <div class="plan-body">
-                                                    <div class="plan-price-area">
-                                                        <h2 class="price-title">$0<sub> per secret file</sub></h2>
-                                                    </div>
-                                                    <ul class="plan-list">
-                                                        <li>
-                                                            <img
-                                                                src="{{ asset('assets/images/quantumography/icons/Iconographylock.png') }}">
-                                                            For 0.5MB secret file size
-                                                        </li>
-                                                    </ul>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    @endforelse
-                                </div>
-                            </div>
-                            <div class="col-12 px-3 d-flex pb-md-0 pb-3 justify-content-center">
-                                <button class="btn--base btn-blue-vanu" onclick='handleRevertIncreseLimit()' v-on:click="step = 'secret-file-uploaded'">
-                                    <i class="fa fa-arrow-left"></i> Back
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="container content" id="payment" v-if="plan.price > 0">
-                `<div class="container">
-                    <form id="custom-checkout-form">
-                        @csrf
-                        <div class="row justify-content-center">
-                            <div class="col-xl-8 col-lg-8 col-md-12 col-12 main-pass-bg">
-                                <div class="row">
-                                    <div class="form-group col-lg-6 col-md-12 col-12 mb-3">
-                                        <label for="email">Email <span class="text-danger">*</span></label>
-                                        <div class="input-group email-group bg-white">
-                                            <div class="input-group-prepend">
-                                                <span class="input-group-text">
-                                                    <i class="fa fa-envelope theme-text-color-cls" aria-hidden="true"></i>
-                                                </span>
-                                            </div>
-                                            <input type="email" id="email" name="email" class="form-control text-white"
-                                                placeholder="Enter Email" v-model="email" required>
-                                            <div class="input-group-append wrapper">
-                                                <span class="input-group-text cursor-pointer">
-                                                    <i class="fa fa-info-circle theme-text-color-cls"
-                                                        aria-hidden="true"></i>
-                                                </span>
-                                                <div class="tooltip">Don’t worry, we aren’t collecting any user data.
-                                                    Following
-                                                    email information is required for the payment history.</div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <input type="hidden" name="amount" v-model="plan.price">
-                                    {{-- <input type="hidden" name="order_number" value="{{ $details['order_no']}}"> --}}
-                                    <div class="form-group col-lg-6 col-md-12 col-12 mb-3">
-                                        <label for="payment_type">Payment Method <span
-                                                class="text-danger">*</span></label>
-                                        <select id="payment_type" name="payment_type" class="form--control">
-                                            <option value="card" selected>Credit Card</option>
-                                        </select>
-                                    </div>
-                                </div>
-                                <div class="row" id="card">
-                                    <div class="form-group col-lg-6 col-md-12 col-12">
-                                        <label for="cardholder-name">Card Holder Name <span
-                                                class="text-danger">*</span></label>
-                                        <input type="text" id="cardholder-name" name="name" class="form-control text-white"
-                                            v-model="name" placeholder="Enter Card Holder Name" required>
-                                    </div>
-                                    <div class="form-group col-lg-6 col-md-12 col-12">
-                                        <label for="card_number">Card Number <span class="text-danger">*</span></label>
-                                        <div id="card-number" class="form-control text-white">
-                                        </div>
-                                    </div>
-                                    <div class="form-group col-lg-6 col-md-12 col-12">
-                                        <label for="card-cvc">Card CVC <span class="text-danger">*</span></label>
-                                        <div id="card-cvc" class="form-control text-white">
-                                        </div>
-                                    </div>
-                                    <div class="form-group col-lg-6 col-md-12 col-12">
-                                        <label for="card-expiry">Card Expiry <span class="text-danger">*</span></label>
-                                        <div id="card-expiry" class="form-control text-white">
-                                        </div>
-                                    </div>
-                                    <div class="col-md-12" id="card-errors" role="alert"></div>
-                                </div>
-                            </div>
-                            <div class="col-xl-4 col-lg-4 col-md-12 col-12 pb-lg-0 pb-3">
-                                <div class='bg--base rounded text-white p-4 font-14'>
-                                    <div class="row mb-2">
-                                        <div class="col-lg-8 col-md-8 col-7">
-                                            <label class="pay-side-main-label">Upto Secret @{{ plan.size }} MB
-                                                File</label>
-                                        </div>
-                                        <div class="col-lg-4 col-md-4 col-5 mt-2">
-                                            <div>
-                                                {{-- $ @{{ plan.price.toFixed(2) }} --}}
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="row">
-                                        <div class="col-12">
-                                            <hr class="boder-white">
-                                        </div>
-                                    </div>
-                                    <div class="row mb-4">
-                                        <div class="col-lg-8 col-md-6 col-8">
-                                            <label class="label-payment-head">Payment Amount</label>
-                                        </div>
-                                        <div class="col-lg-4 col-md-6 col-4 mt-2">
-                                            <div class="pay-side-main-label">
-                                                <span> $@{{ plan.price }}</span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="row">
-                                        <div class="col-md-12">
-                                            <button id="stripe-payment" type="button"
-                                                class="btn btn--base active-pay w-100"
-                                                v-on:click="submitPayment">Pay</button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </form>
                 </div>
             </div>
         </section>
